@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>내 저장함</title>
+  <style>
+    :root {
+      --bg: #f7f7f5;
+      --surface: #ffffff;
+      --surface-2: #f0efe9;
+      --text: #18181b;
+      --text-muted: #6b7280;
+      --border: #e5e4de;
+      --accent: #f59e0b;
+      --accent-soft: #fef3c7;
+      --accent-text: #92400e;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --ok: #059669;
+      --ok-soft: #d1fae5;
+      --threads: #111827;
+      --insta: #db2777;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111214;
+        --surface: #1b1d21;
+        --surface-2: #24272d;
+        --text: #f3f4f6;
+        --text-muted: #9ca3af;
+        --border: #2e323a;
+        --accent: #fbbf24;
+        --accent-soft: rgba(251, 191, 36, 0.16);
+        --accent-text: #fcd34d;
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.16);
+        --ok: #34d399;
+        --ok-soft: rgba(52, 211, 153, 0.16);
+        --threads: #e5e7eb;
+        --insta: #f472b6;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.5;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px 16px 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-wrap p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button, .btn-link {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active, .btn-link:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+    }
+
+    .btn-accent {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      background: var(--danger-soft);
+      border: 1px solid rgba(220, 38, 38, 0.25);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .alert-banner.visible {
+      display: flex;
+    }
+
+    .alert-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .alert-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sample-banner {
+      display: none;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .sample-banner.visible {
+      display: flex;
+    }
+
+    /* Search & Filters */
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 11px 38px 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      font-size: 15px;
+      display: none;
+    }
+
+    .search-clear.visible {
+      display: inline-flex;
+    }
+
+    .scroll-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .scroll-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .chip.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .chip.warn.active {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+
+    .cat-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-tab {
+      flex-shrink: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .cat-tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .count-pill {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-left: 2px;
+    }
+
+    /* Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 700px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1020px) {
+      .cards-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.15s ease;
+    }
+
+    .card.done {
+      opacity: 0.62;
+    }
+
+    .card.expired {
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .badge.source-threads {
+      color: var(--threads);
+    }
+
+    .badge.source-insta {
+      color: var(--insta);
+    }
+
+    .badge.due-soon {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .badge.due-over {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge.sample-tag {
+      background: transparent;
+      border: 1px solid var(--border);
+    }
+
+    .check-btn {
+      padding: 4px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .check-btn.checked {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: transparent;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+      word-break: keep-all;
+    }
+
+    .card.done .card-title {
+      text-decoration: line-through;
+    }
+
+    .card-note {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .tags-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-btn {
+      padding: 3px 8px;
+      font-size: 12px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: none;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+
+    .footer-left {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .footer-right {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .empty-state p {
+      margin: 8px 0 16px;
+      font-size: 14px;
+    }
+
+    /* Floating Bar */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--bg) 75%, transparent);
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .bottom-bar > * {
+      pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+    }
+
+    .fab-add {
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 0;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+      border: 1px solid var(--border);
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet {
+        border-radius: 20px;
+        padding: 22px;
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .url-row input {
+      flex: 1;
+    }
+
+    .preset-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .preset-tag {
+      padding: 4px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+    }
+
+    .preset-tag.picked {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .status-msg {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>🔖 내 저장함</h1>
+        <p id="summaryText">스레드·인스타 저장글 한곳에 모아보기</p>
+      </div>
+      <div class="header-actions">
+        <button id="openBulkBtn" title="파일이나 링크 여러 개를 한 번에 가져와요">📦 한 번에 가져오기</button>
+        <button id="checkLinksBtn" title="저장된 원본 링크가 삭제되었는지 확인해요">🔍 원본 확인</button>
+      </div>
+    </header>
+
+    <div id="alertBanner" class="alert-banner">
+      <div class="alert-text" id="alertText">⏰ 일정이 지났거나 삭제된 글이 있어요.</div>
+      <div class="alert-actions">
+        <button id="viewExpiredBtn" class="btn-danger">모아보기</button>
+        <button id="clearExpiredBtn" class="btn-danger">모두 삭제</button>
+      </div>
+    </div>
+
+    <div id="sampleBanner" class="sample-banner">
+      <span>미리 보기 예시가 들어 있어요. 내 글을 저장하거나 예시를 비워 보세요.</span>
+      <button id="dismissSamplesBtn">예시 비우기</button>
+    </div>
+
+    <div class="search-box">
+      <input id="searchInput" type="search" placeholder="예: 다이소, 계란말이, 무인양품, 선크림..." autocomplete="off" />
+      <button id="searchClearBtn" class="search-clear" aria-label="검색어 지우기">✕</button>
+    </div>
+
+    <div class="scroll-row" id="quickRow">
+      <button class="chip active" data-quick="all">전체</button>
+      <button class="chip" data-quick="다이소">🏪 다이소</button>
+      <button class="chip" data-quick="무인양품">🧦 무인양품</button>
+      <button class="chip" data-quick="유니클로">👕 유니클로</button>
+      <button class="chip" data-quick="선물·화장품">🎁 선물·화장품</button>
+      <button class="chip warn" data-quick="cleanup" id="cleanupChip">⏰ 지난 일정·삭제 <span id="cleanupCount"></span></button>
+    </div>
+
+    <div class="cat-tabs" id="catTabs">
+      <button class="cat-tab active" data-cat="all">전체</button>
+      <button class="cat-tab" data-cat="recipe">🍳 레시피</button>
+      <button class="cat-tab" data-cat="shopping">🛍️ 쇼핑·아이템</button>
+      <button class="cat-tab" data-cat="skincare">🧴 피부관리</button>
+      <button class="cat-tab" data-cat="workout">💪 운동</button>
+      <button class="cat-tab" data-cat="travel">✈️ 여행</button>
+      <button class="cat-tab" data-cat="exhibition">🎨 전시·일정</button>
+      <button class="cat-tab" data-cat="etc">📌 기타</button>
+    </div>
+
+    <div id="cardsContainer" class="cards-grid"></div>
+  </div>
+
+  <div class="bottom-bar">
+    <a class="btn-link fab-add" href="prompt:내 저장함에 새 글 저장해 줘!">💬 도리에게 맡기기</a>
+    <button id="openAddBtn" class="btn-primary fab-add">+ 새 글 저장</button>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modalTitle">새 글 저장</h2>
+        <button id="closeModalBtn">닫기</button>
+      </div>
+      <form id="itemForm">
+        <input type="hidden" id="editId" />
+        <div class="field">
+          <label for="fUrl">스레드 / 인스타 링크 (선택)</label>
+          <div class="url-row">
+            <input id="fUrl" type="url" placeholder="https://www.threads.net/..." />
+            <button type="button" id="fetchMetaBtn">불러오기</button>
+          </div>
+          <div class="status-msg" id="metaStatus"></div>
+        </div>
+
+        <div class="field">
+          <label for="fTitle">제목 *</label>
+          <input id="fTitle" type="text" required placeholder="예: 다이소 실리콘 배수구 트랩 & 수건걸이" />
+        </div>
+
+        <div class="field">
+          <label for="fNote">핵심 메모 (재료, 품번, 매장 위치 등)</label>
+          <textarea id="fNote" placeholder="막상 매장이나 주방에서 바로 보고 쓸 내용만 짧게 적어 두세요."></textarea>
+        </div>
+
+        <div class="field" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label for="fCat">분류</label>
+            <select id="fCat">
+              <option value="recipe">🍳 레시피</option>
+              <option value="shopping" selected>🛍️ 쇼핑·아이템</option>
+              <option value="skincare">🧴 피부관리</option>
+              <option value="workout">💪 운동</option>
+              <option value="travel">✈️ 여행</option>
+              <option value="exhibition">🎨 전시·일정</option>
+              <option value="etc">📌 기타</option>
+            </select>
+          </div>
+          <div>
+            <label for="fSource">출처</label>
+            <select id="fSource">
+              <option value="threads">스레드</option>
+              <option value="insta">인스타그램</option>
+              <option value="etc">기타</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fTags">매장·키워드 태그 (쉼표로 구분)</label>
+          <input id="fTags" type="text" placeholder="예: 다이소, 주방, 살림템" />
+          <div class="preset-tags" id="presetTags">
+            <button type="button" class="preset-tag" data-tag="다이소">#다이소</button>
+            <button type="button" class="preset-tag" data-tag="무인양품">#무인양품</button>
+            <button type="button" class="preset-tag" data-tag="유니클로">#유니클로</button>
+            <button type="button" class="preset-tag" data-tag="화장품">#화장품</button>
+            <button type="button" class="preset-tag" data-tag="선물">#선물</button>
+            <button type="button" class="preset-tag" data-tag="올리브영">#올리브영</button>
+            <button type="button" class="preset-tag" data-tag="집밥">#집밥</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fEndDate">일정 마감일 (전시회·팝업·세일 등, 선택)</label>
+          <input id="fEndDate" type="date" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelModalBtn">취소</button>
+          <button type="submit" class="btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="confirmTitle">정리할까요?</h2>
+      </div>
+      <p id="confirmDesc" style="margin:0 0 16px; font-size:14px; color:var(--text-muted);"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirmNoBtn">취소</button>
+        <button type="button" id="confirmYesBtn" class="btn-danger">삭제하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Import Modal -->
+  <div id="bulkModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>📦 한 번에 가져오기</h2>
+        <button id="closeBulkBtn">닫기</button>
+      </div>
+      <div class="field">
+        <label for="bulkFile">1. 인스타·스레드 내 정보 다운로드 파일 (JSON / HTML / TXT)</label>
+        <input id="bulkFile" type="file" accept=".json,.html,.htm,.txt,.csv" />
+        <div class="status-msg">인스타 설정 → 계정 센터 → 내 정보 다운로드에서 '저장됨'만 받아 올리면 수백 개도 바로 들어가요.</div>
+      </div>
+      <div class="field">
+        <label for="bulkText">2. 또는 링크·메모 여러 줄 붙여넣기 (한 줄에 하나씩)</label>
+        <textarea id="bulkText" style="min-height:110px;" placeholder="https://www.threads.net/...&#10;https://www.instagram.com/p/...&#10;다이소 실리콘 주걱 (메모만 적어도 돼요)"></textarea>
+      </div>
+      <div class="field">
+        <label for="bulkDefaultCat">기본 분류 (자동 분류 안 된 항목에 적용)</label>
+        <select id="bulkDefaultCat">
+          <option value="shopping" selected>🛍️ 쇼핑·아이템</option>
+          <option value="recipe">🍳 레시피</option>
+          <option value="skincare">🧴 피부관리</option>
+          <option value="workout">💪 운동</option>
+          <option value="travel">✈️ 여행</option>
+          <option value="exhibition">🎨 전시·일정</option>
+          <option value="etc">📌 기타</option>
+        </select>
+      </div>
+      <div class="status-msg" id="bulkStatus"></div>
+      <div class="modal-actions">
+        <button type="button" id="cancelBulkBtn">취소</button>
+        <button type="button" id="runBulkBtn" class="btn-primary">한 번에 넣기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="seed_items.js"></script>
+  <script>
+    const ITEM_PREFIX = 'item:';
+    const DISMISS_KEY = 'dismissed_samples';
+
+    const CAT_LABELS = {
+      recipe: '🍳 레시피',
+      shopping: '🛍️ 쇼핑·아이템',
+      skincare: '🧴 피부관리',
+      workout: '💪 운동',
+      travel: '✈️ 여행',
+      exhibition: '🎨 전시·일정',
+      etc: '📌 기타',
+    };
+
+    const SOURCE_LABELS = {
+      threads: '스레드',
+      insta: '인스타',
+      etc: '기타',
+    };
+
+    const SAMPLE_ITEMS = [
+      {
+        id: 'sample-1',
+        title: '다이소 주방·욕실 갓성비 정리템 3가지',
+        note: '실리콘 배수구 덮개, 자석 부착 수건걸이, 냉장고 도어 포켓 정리함',
+        category: 'shopping',
+        source: 'threads',
+        tags: ['다이소', '정리템'],
+        url: '',
+        endDate: '',
+        done: false,
+        linkStatus: 'alive',
+        isSample: true,
+        createdAt: '2026-12-01'
+      },
+      {
+        id: 'sample-2',
+        title: '유니클로 겨울 이너 & 무인양품 여행 파우치',
+        note: '유니클로 히트텍 캐시미어 블렌드(차콜), 무지 패러글라이더 행잉 파우치 M',
+        category: 'shopping',
+        source: 'insta',
+        tags: ['유니클로', '무인양품', '의류'],
+        url: '',
+        endDate: '',
+        done: false,
+        linkStatus: 'alive',
+        isSample: true,
+        createdAt: '2026-12-01'
+      },
+      {
+        id: 'sample-3',
+        title: '10분 컷 몽글몽글 명란 계란찜 레시피',
+        note: '계란 3개 + 물 150ml + 맛술 1스푼 + 명란 1/2개, 약불 뚜껑 덮고 7분',
+        category: 'recipe',
+        source: 'threads',
+        tags: ['집밥', '계란요리'],
+        url: '',
+        endDate: '',
+        done: false,
+        linkStatus: 'alive',
+        isSample: true,
+        createdAt: '2026-12-01'
+      },
+      {
+        id: 'sample-4',
+        title: '[예시] 성수동 가을 팝업 전시 (일정 지남 예시)',
+        note: '마감일이 지나면 상단에 알림이 뜨고, 확인 후 한 번에 비울 수 있어요.',
+        category: 'exhibition',
+        source: 'insta',
+        tags: ['전시회', '성수'],
+        url: '',
+        endDate: '2026-11-30',
+        done: false,
+        linkStatus: 'alive',
+        isSample: true,
+        createdAt: '2026-11-10'
+      }
+    ];
+
+    let activeCat = 'all';
+    let activeQuick = 'all';
+    let searchQuery = '';
+    let pendingConfirmFn = null;
+
+    function todayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function diffDays(targetISO) {
+      if (!targetISO) return null;
+      const t = new Date(targetISO + 'T00:00:00');
+      const n = new Date(todayISO() + 'T00:00:00');
+      return Math.round((t - n) / 86400000);
+    }
+
+    function isNeedsCleanup(item) {
+      if (item.linkStatus === 'deleted') return true;
+      if (item.endDate) {
+        const d = diffDays(item.endDate);
+        if (d !== null && d < 0) return true;
+      }
+      return false;
+    }
+
+    let SEED_ITEMS = Array.isArray(window.__SEED_ITEMS__) ? window.__SEED_ITEMS__ : [];
+    let displayLimit = 60;
+
+    function loadStoredItems() {
+      const map = new Map();
+      SEED_ITEMS.forEach(s => {
+        if (!localStorage.getItem('del:' + s.id)) {
+          map.set(s.id, s);
+        }
+      });
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(ITEM_PREFIX)) {
+          try {
+            const parsed = JSON.parse(localStorage.getItem(k));
+            if (parsed && parsed.id && !localStorage.getItem('del:' + parsed.id)) {
+              map.set(parsed.id, parsed);
+            }
+          } catch (e) {}
+        }
+      }
+      const items = Array.from(map.values());
+      items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      return items;
+    }
+
+    function findItemById(id) {
+      return loadStoredItems().find(x => x.id === id) || null;
+    }
+
+    function getDisplayItems() {
+      const stored = loadStoredItems();
+      const dismissed = localStorage.getItem(DISMISS_KEY) === '1';
+      if (stored.length === 0 && !dismissed) {
+        return { items: SAMPLE_ITEMS, showingSamples: true };
+      }
+      return { items: stored, showingSamples: false };
+    }
+
+    function saveItem(item) {
+      localStorage.removeItem('del:' + item.id);
+      localStorage.setItem(ITEM_PREFIX + item.id, JSON.stringify(item));
+    }
+
+    function removeItemById(id) {
+      localStorage.removeItem(ITEM_PREFIX + id);
+      if (SEED_ITEMS.some(s => s.id === id)) {
+        localStorage.setItem('del:' + id, '1');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function openConfirm(title, desc, onYes) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      pendingConfirmFn = onYes;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirm() {
+      pendingConfirmFn = null;
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+
+    function matchesQuick(item, quick) {
+      if (quick === 'all') return true;
+      if (quick === 'cleanup') return isNeedsCleanup(item);
+      const hay = `${item.title} ${item.note} ${(item.tags || []).join(' ')}`.toLowerCase();
+      if (quick === '선물·화장품') {
+        return hay.includes('선물') || hay.includes('화장품') || hay.includes('올리브영') || hay.includes('뷰티');
+      }
+      return hay.includes(quick.toLowerCase());
+    }
+
+    function matchesSearch(item, q) {
+      if (!q) return true;
+      const hay = `${item.title} ${item.note} ${(item.tags || []).join(' ')} ${CAT_LABELS[item.category] || ''}`.toLowerCase();
+      return hay.includes(q.toLowerCase());
+    }
+
+    function render() {
+      const { items, showingSamples } = getDisplayItems();
+      const cleanupItems = items.filter(isNeedsCleanup);
+
+      // Alert banner
+      const alertBanner = document.getElementById('alertBanner');
+      const cleanupCountEl = document.getElementById('cleanupCount');
+      if (cleanupItems.length > 0) {
+        alertBanner.classList.add('visible');
+        document.getElementById('alertText').textContent = `⏰ 일정이 지났거나 삭제된 글 ${cleanupItems.length}건이 있어요.`;
+        cleanupCountEl.textContent = `(${cleanupItems.length})`;
+      } else {
+        alertBanner.classList.remove('visible');
+        cleanupCountEl.textContent = '';
+      }
+
+      // Sample banner
+      const sampleBanner = document.getElementById('sampleBanner');
+      sampleBanner.classList.toggle('visible', showingSamples);
+
+      // Summary
+      document.getElementById('summaryText').textContent = showingSamples
+        ? `예시 ${items.length}건 보는 중`
+        : `총 ${items.length}건 저장됨`;
+
+      // Category counts
+      document.querySelectorAll('.cat-tab').forEach(tab => {
+        const cat = tab.dataset.cat;
+        const cnt = cat === 'all' ? items.length : items.filter(x => x.category === cat).length;
+        const base = tab.textContent.replace(/\s*\d+$/, '').trim();
+        tab.innerHTML = `${escapeHtml(base)} <span class="count-pill">${cnt}</span>`;
+        tab.classList.toggle('active', activeCat === cat);
+      });
+
+      // Quick chips active
+      document.querySelectorAll('#quickRow .chip').forEach(ch => {
+        ch.classList.toggle('active', ch.dataset.quick === activeQuick);
+      });
+
+      const filtered = items.filter(item => {
+        if (activeCat !== 'all' && item.category !== activeCat) return false;
+        if (!matchesQuick(item, activeQuick)) return false;
+        if (!matchesSearch(item, searchQuery)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('cardsContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <div style="font-size:28px;">🗂️</div>
+            <p>조건에 맞는 저장글이 아직 없어요.</p>
+            <button class="btn-primary" onclick="openAddModal()">+ 새 글 저장하기</button>
+          </div>
+        `;
+        return;
+      }
+
+      const visible = filtered.slice(0, displayLimit);
+      const remaining = filtered.length - visible.length;
+
+      container.innerHTML = visible.map(item => {
+        const d = diffDays(item.endDate);
+        let dueBadge = '';
+        if (item.linkStatus === 'deleted') {
+          dueBadge = `<span class="badge due-over">원본 삭제됨</span>`;
+        } else if (d !== null) {
+          if (d < 0) dueBadge = `<span class="badge due-over">일정 지남 (${Math.abs(d)}일 전)</span>`;
+          else if (d === 0) dueBadge = `<span class="badge due-soon">오늘 마감</span>`;
+          else if (d <= 7) dueBadge = `<span class="badge due-soon">D-${d}</span>`;
+          else dueBadge = `<span class="badge">~${escapeHtml(item.endDate)}</span>`;
+        }
+
+        const sourceCls = item.source === 'threads' ? 'source-threads' : (item.source === 'insta' ? 'source-insta' : '');
+        const tagsHtml = (item.tags || []).map(t =>
+          `<button class="tag-btn" onclick="filterByTag('${escapeHtml(t)}')">#${escapeHtml(t)}</button>`
+        ).join('');
+
+        const openLinkHtml = item.url
+          ? `<a class="btn-link icon-btn" href="${escapeHtml(item.url)}">원본 열기 ↗</a>`
+          : '';
+
+        const actionBtns = item.isSample
+          ? `<button class="icon-btn" onclick="dismissSamples()">예시 닫기</button>`
+          : `
+            <button class="icon-btn" onclick="openEditModal('${escapeHtml(item.id)}')">수정</button>
+            <button class="icon-btn btn-danger" onclick="deleteOne('${escapeHtml(item.id)}')">삭제</button>
+          `;
+
+        const checkBtn = item.isSample ? '' : `
+          <button class="check-btn ${item.done ? 'checked' : ''}" onclick="toggleDone('${escapeHtml(item.id)}')">
+            ${item.done ? '✓ 완료' : '완료'}
+          </button>
+        `;
+
+        return `
+          <article class="card ${item.done ? 'done' : ''} ${isNeedsCleanup(item) ? 'expired' : ''}">
+            <div class="card-top">
+              <div class="badges">
+                <span class="badge ${sourceCls}">${SOURCE_LABELS[item.source] || '기타'}</span>
+                <span class="badge">${CAT_LABELS[item.category] || '기타'}</span>
+                ${dueBadge}
+                ${item.isSample ? '<span class="badge sample-tag">예시</span>' : ''}
+              </div>
+              ${checkBtn}
+            </div>
+            <h3 class="card-title">${escapeHtml(item.title)}</h3>
+            ${item.note ? `<p class="card-note">${escapeHtml(item.note)}</p>` : ''}
+            ${tagsHtml ? `<div class="tags-row">${tagsHtml}</div>` : ''}
+            ${item.url ? `<div style="font-size:11.5px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text;">${escapeHtml(item.url)}</div>` : ''}
+            <div class="card-footer">
+              <div class="footer-left">${openLinkHtml}</div>
+              <div class="footer-right">${actionBtns}</div>
+            </div>
+          </article>
+        `;
+      }).join('') + (remaining > 0 ? `
+        <div style="grid-column: 1 / -1; display:flex; justify-content:center; padding: 12px 0;">
+          <button onclick="showMoreItems()">더 보기 (${remaining}건 남음)</button>
+        </div>
+      ` : '');
+    }
+
+    function showMoreItems() {
+      displayLimit += 60;
+      render();
+    }
+
+    function filterByTag(tag) {
+      searchQuery = tag;
+      const input = document.getElementById('searchInput');
+      input.value = tag;
+      document.getElementById('searchClearBtn').classList.add('visible');
+      render();
+    }
+
+    function dismissSamples() {
+      localStorage.setItem(DISMISS_KEY, '1');
+      render();
+      showToast('예시를 비웠어요.');
+    }
+
+    function toggleDone(id) {
+      const item = findItemById(id);
+      if (!item) return;
+      item.done = !item.done;
+      saveItem(item);
+      render();
+    }
+
+    function deleteOne(id) {
+      const item = findItemById(id);
+      if (!item) return;
+      openConfirm('이 글을 삭제할까요?', `"${item.title}" 항목을 저장함에서 지웁니다.`, () => {
+        removeItemById(id);
+        render();
+        showToast('삭제했어요.');
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = '새 글 저장';
+      document.getElementById('editId').value = '';
+      document.getElementById('fUrl').value = '';
+      document.getElementById('fTitle').value = '';
+      document.getElementById('fNote').value = '';
+      document.getElementById('fCat').value = activeCat !== 'all' ? activeCat : 'shopping';
+      document.getElementById('fSource').value = 'threads';
+      document.getElementById('fTags').value = '';
+      document.getElementById('fEndDate').value = '';
+      document.getElementById('metaStatus').textContent = '';
+      syncPresetTagChips();
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function openEditModal(id) {
+      const item = findItemById(id);
+      if (!item) return;
+      document.getElementById('modalTitle').textContent = '저장글 수정';
+      document.getElementById('editId').value = item.id;
+      document.getElementById('fUrl').value = item.url || '';
+      document.getElementById('fTitle').value = item.title || '';
+      document.getElementById('fNote').value = item.note || '';
+      document.getElementById('fCat').value = item.category || 'shopping';
+      document.getElementById('fSource').value = item.source || 'threads';
+      document.getElementById('fTags').value = (item.tags || []).join(', ');
+      document.getElementById('fEndDate').value = item.endDate || '';
+      document.getElementById('metaStatus').textContent = '';
+      syncPresetTagChips();
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    function syncPresetTagChips() {
+      const current = document.getElementById('fTags').value
+        .split(',')
+        .map(s => s.trim().replace(/^#/, ''))
+        .filter(Boolean);
+      document.querySelectorAll('#presetTags .preset-tag').forEach(btn => {
+        btn.classList.toggle('picked', current.includes(btn.dataset.tag));
+      });
+    }
+
+    // Events
+    document.getElementById('searchInput').addEventListener('input', e => {
+      searchQuery = e.target.value.trim();
+      document.getElementById('searchClearBtn').classList.toggle('visible', searchQuery.length > 0);
+      render();
+    });
+
+    document.getElementById('searchClearBtn').addEventListener('click', () => {
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchClearBtn').classList.remove('visible');
+      render();
+    });
+
+    document.getElementById('quickRow').addEventListener('click', e => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      activeQuick = btn.dataset.quick;
+      render();
+    });
+
+    document.getElementById('catTabs').addEventListener('click', e => {
+      const btn = e.target.closest('.cat-tab');
+      if (!btn) return;
+      activeCat = btn.dataset.cat;
+      render();
+    });
+
+    document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeEditModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeEditModal);
+    document.getElementById('dismissSamplesBtn').addEventListener('click', dismissSamples);
+
+    document.getElementById('viewExpiredBtn').addEventListener('click', () => {
+      activeQuick = 'cleanup';
+      activeCat = 'all';
+      render();
+    });
+
+    document.getElementById('clearExpiredBtn').addEventListener('click', () => {
+      const { items, showingSamples } = getDisplayItems();
+      if (showingSamples) {
+        dismissSamples();
+        return;
+      }
+      const targets = items.filter(isNeedsCleanup);
+      if (targets.length === 0) return;
+      openConfirm(
+        `지난 일정·삭제된 글 ${targets.length}건을 삭제할까요?`,
+        '삭제하면 되돌릴 수 없어요.',
+        () => {
+          targets.forEach(t => removeItemById(t.id));
+          if (activeQuick === 'cleanup') activeQuick = 'all';
+          render();
+          showToast(`${targets.length}건을 정리했어요.`);
+        }
+      );
+    });
+
+    document.getElementById('confirmNoBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmYesBtn').addEventListener('click', () => {
+      const fn = pendingConfirmFn;
+      closeConfirm();
+      if (fn) fn();
+    });
+
+    document.getElementById('fUrl').addEventListener('input', e => {
+      const v = e.target.value.toLowerCase();
+      if (v.includes('threads.net') || v.includes('threads.com')) {
+        document.getElementById('fSource').value = 'threads';
+      } else if (v.includes('instagram.com')) {
+        document.getElementById('fSource').value = 'insta';
+      }
+    });
+
+    document.getElementById('fTags').addEventListener('input', syncPresetTagChips);
+
+    document.getElementById('presetTags').addEventListener('click', e => {
+      const btn = e.target.closest('.preset-tag');
+      if (!btn) return;
+      const tag = btn.dataset.tag;
+      const input = document.getElementById('fTags');
+      const list = input.value.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean);
+      const idx = list.indexOf(tag);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(tag);
+      input.value = list.join(', ');
+      syncPresetTagChips();
+    });
+
+    document.getElementById('fetchMetaBtn').addEventListener('click', async () => {
+      const url = document.getElementById('fUrl').value.trim();
+      const statusEl = document.getElementById('metaStatus');
+      if (!url) {
+        statusEl.textContent = '링크를 먼저 붙여넣어 주세요.';
+        return;
+      }
+      statusEl.textContent = '링크 정보를 불러오는 중...';
+      try {
+        const res = await fetch('api/fetch-meta', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          if (!document.getElementById('fTitle').value.trim() && data.title) {
+            document.getElementById('fTitle').value = data.title;
+          }
+          if (!document.getElementById('fNote').value.trim() && data.description) {
+            document.getElementById('fNote').value = data.description;
+          }
+          statusEl.textContent = '불러왔어요! 필요하면 제목과 메모를 다듬어 주세요.';
+        } else {
+          statusEl.textContent = data.reason || '불러오지 못했어요. 직접 적어 주세요.';
+        }
+      } catch (err) {
+        statusEl.textContent = '불러오기 중 오류가 났어요. 직접 적어 주세요.';
+      }
+    });
+
+    document.getElementById('itemForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value.trim();
+      const title = document.getElementById('fTitle').value.trim();
+      if (!title) return;
+
+      const tags = document.getElementById('fTags').value
+        .split(',')
+        .map(s => s.trim().replace(/^#/, ''))
+        .filter(Boolean);
+
+      const existing = editId ? JSON.parse(localStorage.getItem(ITEM_PREFIX + editId) || '{}') : {};
+      const item = {
+        id: editId || ('i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+        title,
+        note: document.getElementById('fNote').value.trim(),
+        category: document.getElementById('fCat').value,
+        source: document.getElementById('fSource').value,
+        tags,
+        url: document.getElementById('fUrl').value.trim(),
+        endDate: document.getElementById('fEndDate').value,
+        done: Boolean(existing.done),
+        linkStatus: existing.linkStatus || 'alive',
+        createdAt: existing.createdAt || todayISO(),
+      };
+
+      saveItem(item);
+      localStorage.setItem(DISMISS_KEY, '1');
+      closeEditModal();
+      render();
+      showToast(editId ? '수정했어요.' : '저장함에 담았어요!');
+    });
+
+    document.getElementById('checkLinksBtn').addEventListener('click', async () => {
+      const items = loadStoredItems().filter(x => x.url);
+      if (items.length === 0) {
+        showToast('확인할 원본 링크가 아직 없어요.');
+        return;
+      }
+      const btn = document.getElementById('checkLinksBtn');
+      btn.disabled = true;
+      btn.textContent = '확인 중...';
+      try {
+        const res = await fetch('api/check-links', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: items.map(x => ({ id: x.id, url: x.url })) })
+        });
+        const data = await res.json();
+        let deletedCount = 0;
+        if (data.ok && data.results) {
+          items.forEach(item => {
+            const st = data.results[item.id];
+            if (st && st !== item.linkStatus) {
+              item.linkStatus = st;
+              saveItem(item);
+            }
+            if (st === 'deleted') deletedCount++;
+          });
+        }
+        render();
+        showToast(deletedCount > 0 ? `삭제된 링크 ${deletedCount}건을 찾았어요.` : '모두 정상 또는 확인 대기 상태예요.');
+      } catch (err) {
+        showToast('링크 확인에 실패했어요.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 원본 확인';
+      }
+    });
+
+    // Bulk import helpers
+    function guessCategoryFromText(text, fallback) {
+      const t = (text || '').toLowerCase();
+      if (/(피부|피부관리|피부과|스킨케어|세럼|앰플|선크림|클렌징|모공|괄사)/.test(t)) return 'skincare';
+      if (/(스트레칭|운동|필라테스|요가|헬스|근력|코어|거북목|라운드숄더|골반|교정|다이어트)/.test(t)) return 'workout';
+      if (/(레시피|요리|볶음|찌개|계란|파스타|국수|양념|오븐|에어프라이어|만들기)/.test(t)) return 'recipe';
+      if (/(전시|박람회|팝업|페어|티켓|뮤지엄|미술관|예매)/.test(t)) return 'exhibition';
+      if (/(여행|호텔|숙소|맛집|항공|일본|도쿄|오사카|제주|유럽|코스)/.test(t)) return 'travel';
+      if (/(다이소|무인양품|유니클로|화장품|선물|올리브영|옷|가방|신발|추천템|살림)/.test(t)) return 'shopping';
+      return fallback || 'etc';
+    }
+
+    function guessSourceFromUrl(url) {
+      const u = (url || '').toLowerCase();
+      if (u.includes('threads.net') || u.includes('threads.com')) return 'threads';
+      if (u.includes('instagram.com')) return 'insta';
+      return 'etc';
+    }
+
+    function extractTagsFromText(text) {
+      const tags = [];
+      const presets = ['다이소', '무인양품', '유니클로', '올리브영', '화장품', '선물', '전시', '레시피'];
+      presets.forEach(p => {
+        if ((text || '').includes(p)) tags.push(p);
+      });
+      return tags;
+    }
+
+    function parseInstagramJson(rawText, defaultCat) {
+      const data = JSON.parse(rawText);
+      const out = [];
+      const candidates = [];
+
+      function walk(node, groupHint) {
+        if (!node) return;
+        if (Array.isArray(node)) {
+          node.forEach(el => walk(el, groupHint));
+          return;
+        }
+        if (typeof node === 'object') {
+          if (node.string_map_data && typeof node.string_map_data === 'object') {
+            const sm = node.string_map_data;
+            let href = '';
+            let note = '';
+            let ts = null;
+            Object.values(sm).forEach(v => {
+              if (v && typeof v === 'object') {
+                if (v.href && !href) href = v.href;
+                if (v.value && !note) note = v.value;
+                if (v.timestamp && !ts) ts = v.timestamp;
+              }
+            });
+            const title = (node.title || '').trim() || note || href;
+            if (href || title) {
+              candidates.push({
+                title: title.slice(0, 80),
+                note: groupHint ? `컬렉션: ${groupHint}` : '',
+                url: href,
+                ts,
+                groupHint
+              });
+            }
+          }
+          const nextHint = node.title && typeof node.title === 'string' && !node.string_map_data ? node.title : groupHint;
+          Object.values(node).forEach(v => walk(v, nextHint));
+        }
+      }
+
+      walk(data, '');
+      candidates.forEach(c => {
+        const joined = `${c.title} ${c.note}`;
+        const dateStr = c.ts ? new Date(c.ts * 1000).toISOString().slice(0, 10) : todayISO();
+        out.push({
+          title: c.title || '저장된 게시물',
+          note: c.note,
+          url: c.url,
+          category: guessCategoryFromText(joined, defaultCat),
+          source: guessSourceFromUrl(c.url),
+          tags: extractTagsFromText(joined),
+          createdAt: dateStr,
+        });
+      });
+      return out;
+    }
+
+    function parsePlainOrHtml(rawText, defaultCat) {
+      const out = [];
+      const urlsInHtml = [...rawText.matchAll(/href=["'](https?:\/\/[^"']+)["'][^>]*>([^<]*)/gi)];
+      if (urlsInHtml.length > 0 && /<html|<a\s/i.test(rawText)) {
+        urlsInHtml.forEach(m => {
+          const url = m[1].trim();
+          const label = (m[2] || '').trim() || url;
+          out.push({
+            title: label.slice(0, 80),
+            note: '',
+            url,
+            category: guessCategoryFromText(label, defaultCat),
+            source: guessSourceFromUrl(url),
+            tags: extractTagsFromText(label),
+            createdAt: todayISO(),
+          });
+        });
+        return out;
+      }
+
+      rawText.split(/\r?\n/).forEach(line => {
+        const clean = line.trim();
+        if (!clean) return;
+        const urlMatch = clean.match(/https?:\/\/\S+/);
+        const url = urlMatch ? urlMatch[0] : '';
+        const textOnly = clean.replace(url, '').trim();
+        out.push({
+          title: (textOnly || url).slice(0, 80),
+          note: textOnly && url ? '' : '',
+          url,
+          category: guessCategoryFromText(clean, defaultCat),
+          source: guessSourceFromUrl(url),
+          tags: extractTagsFromText(clean),
+          createdAt: todayISO(),
+        });
+      });
+      return out;
+    }
+
+    function openBulkModal() {
+      document.getElementById('bulkFile').value = '';
+      document.getElementById('bulkText').value = '';
+      document.getElementById('bulkStatus').textContent = '';
+      document.getElementById('bulkModal').classList.add('open');
+    }
+
+    function closeBulkModal() {
+      document.getElementById('bulkModal').classList.remove('open');
+    }
+
+    document.getElementById('openBulkBtn').addEventListener('click', openBulkModal);
+    document.getElementById('closeBulkBtn').addEventListener('click', closeBulkModal);
+    document.getElementById('cancelBulkBtn').addEventListener('click', closeBulkModal);
+
+    document.getElementById('runBulkBtn').addEventListener('click', async () => {
+      const fileInput = document.getElementById('bulkFile');
+      const textInput = document.getElementById('bulkText').value.trim();
+      const defaultCat = document.getElementById('bulkDefaultCat').value;
+      const statusEl = document.getElementById('bulkStatus');
+
+      let parsed = [];
+      try {
+        if (fileInput.files && fileInput.files[0]) {
+          const file = fileInput.files[0];
+          const content = await file.text();
+          if (file.name.toLowerCase().endsWith('.json')) {
+            parsed = parsed.concat(parseInstagramJson(content, defaultCat));
+          } else {
+            parsed = parsed.concat(parsePlainOrHtml(content, defaultCat));
+          }
+        }
+        if (textInput) {
+          parsed = parsed.concat(parsePlainOrHtml(textInput, defaultCat));
+        }
+      } catch (err) {
+        statusEl.textContent = '파일 형식을 읽지 못했어요. JSON이나 텍스트 파일인지 확인해 주세요.';
+        return;
+      }
+
+      if (parsed.length === 0) {
+        statusEl.textContent = '가져올 항목이 없어요. 파일을 고르거나 링크를 붙여넣어 주세요.';
+        return;
+      }
+
+      const existingUrls = new Set(loadStoredItems().map(x => x.url).filter(Boolean));
+      let added = 0;
+      let skipped = 0;
+
+      parsed.forEach((p, idx) => {
+        if (p.url && existingUrls.has(p.url)) {
+          skipped++;
+          return;
+        }
+        if (p.url) existingUrls.add(p.url);
+        const item = {
+          id: 'i' + Date.now().toString(36) + idx.toString(36) + Math.random().toString(36).slice(2, 4),
+          title: p.title,
+          note: p.note || '',
+          category: p.category || defaultCat,
+          source: p.source || 'etc',
+          tags: p.tags || [],
+          url: p.url || '',
+          endDate: '',
+          done: false,
+          linkStatus: 'alive',
+          createdAt: p.createdAt || todayISO(),
+        };
+        saveItem(item);
+        added++;
+      });
+
+      localStorage.setItem(DISMISS_KEY, '1');
+      closeBulkModal();
+      render();
+      showToast(skipped > 0 ? `${added}건 추가 (중복 ${skipped}건 제외)` : `${added}건을 한 번에 넣었어요!`);
+    });
+
+    render();
+  </script>
+<div id="staticUrlRegistry" style="display:none" aria-hidden="true">
+<a href="https://www.instagram.com/p/Df84FINgjIy/"></a>
+<a href="https://www.instagram.com/reel/DeOwLreyeUE/"></a>
+<a href="https://www.instagram.com/reel/DfE2b4JSX99/"></a>
+<a href="https://www.instagram.com/reel/Dc5e5o6hXkZ/"></a>
+<a href="https://www.instagram.com/reel/Cz3PF2jSyql/"></a>
+<a href="https://www.instagram.com/reel/DeO2GzXz03_/"></a>
+<a href="https://www.instagram.com/reel/DY6tnjUoMwX/"></a>
+<a href="https://www.instagram.com/reel/DYwlPAFI__m/"></a>
+<a href="https://www.instagram.com/reel/DYpO2FgojFz/"></a>
+<a href="https://www.instagram.com/reel/DZfKAbTTm5y/"></a>
+<a href="https://www.instagram.com/reel/DXGbCLHD1bB/"></a>
+<a href="https://www.instagram.com/p/DbvBh3wEaGp/"></a>
+<a href="https://www.instagram.com/reel/DatGiprBVAN/"></a>
+<a href="https://www.instagram.com/p/DbDCTr6oJxJ/"></a>
+<a href="https://www.instagram.com/reel/DXMaS2tD-FC/"></a>
+<a href="https://www.instagram.com/reel/Dag0tffvdeN/"></a>
+<a href="https://www.instagram.com/reel/DYrPxeuvTwo/"></a>
+<a href="https://www.instagram.com/reel/DZ9VUGhTiNZ/"></a>
+<a href="https://www.instagram.com/p/Dah4lUCE9Q-/"></a>
+<a href="https://www.instagram.com/reel/DY15A8_vGpe/"></a>
+<a href="https://www.instagram.com/reel/DYE8d3BswLB/"></a>
+<a href="https://www.instagram.com/reel/DXmFf6vk_Ko/"></a>
+<a href="https://www.instagram.com/reel/DaYErmuvuDQ/"></a>
+<a href="https://www.instagram.com/reel/DZNKSxhSzJF/"></a>
+<a href="https://www.instagram.com/p/DZuOiw0gTnH/"></a>
+<a href="https://www.instagram.com/reel/DV3dp9lEexl/"></a>
+<a href="https://www.instagram.com/reel/DVBJy3TEu2q/"></a>
+<a href="https://www.instagram.com/reel/DUw97f7gckL/"></a>
+<a href="https://www.instagram.com/reel/DSTGUTjEWrN/"></a>
+<a href="https://www.instagram.com/reel/DSJp0pREpBl/"></a>
+<a href="https://www.instagram.com/p/DTu43eljGoe/"></a>
+<a href="https://www.instagram.com/reel/DSYfxs4k_cG/"></a>
+<a href="https://www.instagram.com/reel/DSDGPUQkuma/"></a>
+<a href="https://www.instagram.com/reel/DPdMXsEgRoS/"></a>
+<a href="https://www.instagram.com/reel/DNgHOg6JQVP/"></a>
+<a href="https://www.instagram.com/reel/DSD5kdsktz5/"></a>
+<a href="https://www.instagram.com/reel/DRj-RpIAbow/"></a>
+<a href="https://www.instagram.com/reel/DRW6NJQEjHp/"></a>
+<a href="https://www.instagram.com/reel/DPET9HrE71m/"></a>
+<a href="https://www.instagram.com/reel/DQRML4Aj6hu/"></a>
+<a href="https://www.instagram.com/reel/DPLzjeikTS-/"></a>
+<a href="https://www.instagram.com/reel/DQT08q9iWTg/"></a>
+<a href="https://www.instagram.com/reel/DKekmKisisI/"></a>
+<a href="https://www.instagram.com/reel/DKE15tPTT1H/"></a>
+<a href="https://www.instagram.com/reel/DPY0FNCE7gn/"></a>
+<a href="https://www.instagram.com/reel/DNflGPcTKBT/"></a>
+<a href="https://www.instagram.com/reel/DKrYJUhy1fM/"></a>
+<a href="https://www.instagram.com/reel/DKmQhFCpJrg/"></a>
+<a href="https://www.instagram.com/reel/DL0yL8CTIFu/"></a>
+<a href="https://www.instagram.com/reel/DLjPQyYvbYU/"></a>
+<a href="https://www.instagram.com/reel/DLZgBRbPZqY/"></a>
+<a href="https://www.instagram.com/reel/DFW3dxWvisI/"></a>
+<a href="https://www.instagram.com/reel/DJ1SdNSvjL2/"></a>
+<a href="https://www.instagram.com/reel/DKrJsOhzsOL/"></a>
+<a href="https://www.instagram.com/reel/DJqqfN0RTQ7/"></a>
+<a href="https://www.instagram.com/reel/DIEDJrCJz8p/"></a>
+<a href="https://www.instagram.com/reel/DKMeIiOPBU4/"></a>
+<a href="https://www.instagram.com/p/DKNsD91z8UG/"></a>
+<a href="https://www.instagram.com/reel/DJnTnjuzI0T/"></a>
+<a href="https://www.instagram.com/reel/DILg1s6pw9V/"></a>
+<a href="https://www.instagram.com/reel/DJEd4_lhBvw/"></a>
+<a href="https://www.instagram.com/reel/DIzodrlTlcI/"></a>
+<a href="https://www.instagram.com/reel/DI3Ku9oyRNB/"></a>
+<a href="https://www.instagram.com/reel/DIDIxn6vbw8/"></a>
+<a href="https://www.instagram.com/p/DIvbodRJIPh/"></a>
+<a href="https://www.instagram.com/reel/DIgaIS4zPCd/"></a>
+<a href="https://www.instagram.com/reel/DIVznjcS4_-/"></a>
+<a href="https://www.instagram.com/reel/DIPoxwVT6qV/"></a>
+<a href="https://www.instagram.com/reel/DIONknIhXqc/"></a>
+<a href="https://www.instagram.com/reel/DEYqIR0Tk_s/"></a>
+<a href="https://www.instagram.com/reel/DEJ3l4BTIOM/"></a>
+<a href="https://www.instagram.com/reel/DH5z6VDz8i9/"></a>
+<a href="https://www.instagram.com/reel/DHqMjDsypEE/"></a>
+<a href="https://www.instagram.com/reel/DIBmHcETSZx/"></a>
+<a href="https://www.instagram.com/reel/DHiSIOZJ7ar/"></a>
+<a href="https://www.instagram.com/reel/DH256oLS2AL/"></a>
+<a href="https://www.instagram.com/reel/DGtIu4yBpPS/"></a>
+<a href="https://www.instagram.com/reel/DHyXg-iz08u/"></a>
+<a href="https://www.instagram.com/reel/DBQmik4vJE4/"></a>
+<a href="https://www.instagram.com/reel/DHvL1-2JCR_/"></a>
+<a href="https://www.instagram.com/reel/DGrsSlMvBvl/"></a>
+<a href="https://www.instagram.com/reel/DFjM7R2zJib/"></a>
+<a href="https://www.instagram.com/reel/DGF_90UzS_T/"></a>
+<a href="https://www.instagram.com/reel/DHQOb6RRsrk/"></a>
+<a href="https://www.instagram.com/reel/DF1QLPXTCtp/"></a>
+<a href="https://www.instagram.com/reel/DGSyD3OvyVT/"></a>
+<a href="https://www.instagram.com/reel/DFmMPHDywZY/"></a>
+<a href="https://www.instagram.com/reel/DF41D1BxZ-c/"></a>
+<a href="https://www.instagram.com/reel/DCkEYg_RTLY/"></a>
+<a href="https://www.instagram.com/reel/DGU-QxKh9Nd/"></a>
+<a href="https://www.instagram.com/reel/DCYoWsJBJnp/"></a>
+<a href="https://www.instagram.com/reel/DDOgLBGSaMm/"></a>
+<a href="https://www.instagram.com/reel/DBGhQ5rN9HJ/"></a>
+<a href="https://www.instagram.com/reel/DHNEFM_TeFJ/"></a>
+<a href="https://www.instagram.com/reel/DDADVpSyPyp/"></a>
+</div>
+</body>
+</html>
+
