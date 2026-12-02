@@ -645,6 +645,31 @@
     .toast.show {
       opacity: 1;
     }
+
+    /* ---- v2 additions ---- */
+    .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+    .toolbar select { padding:7px 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:13px; font-weight:600; }
+    .toolbar .spacer { flex:1; }
+    .seg { display:inline-flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+    .seg button { border:none; border-radius:0; background:var(--surface); color:var(--text-muted); padding:7px 11px; }
+    .seg button.active { background:var(--text); color:var(--bg); }
+    .stats { font-size:12px; color:var(--text-muted); margin:0 0 10px; }
+    .mark { background:var(--accent-soft); color:inherit; border-radius:3px; padding:0 1px; }
+    .card.selectable { cursor:pointer; }
+    .card.selected { outline:2px solid var(--accent); }
+    .sel-box { width:20px; height:20px; accent-color:var(--accent); pointer-events:none; }
+    .bulk-bar { position:fixed; left:0; right:0; bottom:0; z-index:60; display:none; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center;
+      padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--border); box-shadow:0 -4px 16px rgba(0,0,0,.08); }
+    .bulk-bar.visible { display:flex; }
+    .bulk-bar select { padding:7px 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:13px; }
+    body.select-mode .bottom-bar { display:none; }
+    .toast button { margin-left:10px; background:transparent; color:inherit; border:1px solid currentColor; padding:3px 8px; }
+    .toast.show { pointer-events:auto; }
+    .menu { position:relative; }
+    .menu-list { display:none; position:absolute; right:0; top:calc(100% + 6px); min-width:210px; z-index:40; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); padding:6px; flex-direction:column; gap:2px; }
+    .menu-list.open { display:flex; }
+    .menu-list button { border:none; justify-content:flex-start; background:transparent; width:100%; }
+    .menu-list button:hover { background:var(--surface-2); }
   </style>
 </head>
 <body>
@@ -655,8 +680,19 @@
         <p id="summaryText">스레드·인스타 저장글 한곳에 모아보기</p>
       </div>
       <div class="header-actions">
-        <button id="openBulkBtn" title="파일이나 링크 여러 개를 한 번에 가져와요">📦 한 번에 가져오기</button>
-        <button id="checkLinksBtn" title="저장된 원본 링크가 삭제되었는지 확인해요">🔍 원본 확인</button>
+        <button id="openBulkBtn" title="파일이나 링크 여러 개를 한 번에 가져와요">📦 가져오기</button>
+        <div class="menu">
+          <button id="menuBtn" aria-haspopup="true">⋯ 더보기</button>
+          <div class="menu-list" id="menuList">
+            <button data-act="select">☑️ 여러 개 선택</button>
+            <button id="checkLinksBtn" data-act="check" title="저장된 원본 링크가 삭제되었는지 확인해요 (app.py 필요)">🔍 원본 링크 확인</button>
+            <button data-act="autocat">🏷️ '기타' 자동 재분류</button>
+            <button data-act="dedupe">🧹 중복 링크 정리</button>
+            <button data-act="export-json">💾 백업 내려받기 (JSON)</button>
+            <button data-act="export-csv">📄 CSV로 내보내기</button>
+            <button data-act="import-backup">♻️ 백업 복원</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -674,7 +710,7 @@
     </div>
 
     <div class="search-box">
-      <input id="searchInput" type="search" placeholder="예: 다이소, 계란말이, 무인양품, 선크림..." autocomplete="off" />
+      <input id="searchInput" type="search" placeholder="공백으로 여러 단어 검색 (예: 다이소 주방)" autocomplete="off" />
       <button id="searchClearBtn" class="search-clear" aria-label="검색어 지우기">✕</button>
     </div>
 
@@ -697,6 +733,27 @@
       <button class="cat-tab" data-cat="exhibition">🎨 전시·일정</button>
       <button class="cat-tab" data-cat="etc">📌 기타</button>
     </div>
+
+    <div class="toolbar">
+      <div class="seg" id="sourceSeg">
+        <button data-src="all" class="active">전체</button>
+        <button data-src="threads">스레드</button>
+        <button data-src="insta">인스타</button>
+      </div>
+      <div class="seg" id="statusSeg">
+        <button data-status="all" class="active">전체</button>
+        <button data-status="todo">미완료</button>
+        <button data-status="done">완료</button>
+      </div>
+      <span class="spacer"></span>
+      <select id="sortSel" aria-label="정렬">
+        <option value="new">최신 저장순</option>
+        <option value="old">오래된 순</option>
+        <option value="title">제목 가나다순</option>
+        <option value="due">마감 임박순</option>
+      </select>
+    </div>
+    <p class="stats" id="statsText"></p>
 
     <div id="cardsContainer" class="cards-grid"></div>
   </div>
@@ -793,7 +850,7 @@
       <p id="confirmDesc" style="margin:0 0 16px; font-size:14px; color:var(--text-muted);"></p>
       <div class="modal-actions">
         <button type="button" id="confirmNoBtn">취소</button>
-        <button type="button" id="confirmYesBtn" class="btn-danger">삭제하기</button>
+        <button type="button" id="confirmYesBtn" class="btn-danger">확인</button>
       </div>
     </div>
   </div>
@@ -807,7 +864,7 @@
       </div>
       <div class="field">
         <label for="bulkFile">1. 인스타·스레드 내 정보 다운로드 파일 (JSON / HTML / TXT)</label>
-        <input id="bulkFile" type="file" accept=".json,.html,.htm,.txt,.csv" />
+        <input id="bulkFile" type="file" accept=".json,.html,.htm,.txt,.csv" multiple />
         <div class="status-msg">인스타 설정 → 계정 센터 → 내 정보 다운로드에서 '저장됨'만 받아 올리면 수백 개도 바로 들어가요.</div>
       </div>
       <div class="field">
@@ -832,6 +889,18 @@
         <button type="button" id="runBulkBtn" class="btn-primary">한 번에 넣기</button>
       </div>
     </div>
+  </div>
+
+  <input id="backupFile" type="file" accept=".json" hidden />
+
+  <div id="bulkBar" class="bulk-bar">
+    <strong id="selCount">0개 선택</strong>
+    <button id="selAllBtn">현재 목록 전체</button>
+    <select id="bulkCatSel"><option value="">분류 변경…</option></select>
+    <button id="bulkTagBtn">#태그 추가</button>
+    <button id="bulkDoneBtn" class="btn-accent">완료 처리</button>
+    <button id="bulkDelBtn" class="btn-danger">삭제</button>
+    <button id="selExitBtn">닫기</button>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -948,12 +1017,14 @@
     let SEED_ITEMS = Array.isArray(window.__SEED_ITEMS__) ? window.__SEED_ITEMS__ : [];
     let displayLimit = 60;
 
-    function loadStoredItems() {
+    // ---- data layer (in-memory cache, write-through to localStorage) ----
+    let STORE = null;
+    let LIST = null;
+
+    function buildStore() {
       const map = new Map();
       SEED_ITEMS.forEach(s => {
-        if (!localStorage.getItem('del:' + s.id)) {
-          map.set(s.id, s);
-        }
+        if (!localStorage.getItem('del:' + s.id)) map.set(s.id, s);
       });
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -966,13 +1037,22 @@
           } catch (e) {}
         }
       }
-      const items = Array.from(map.values());
-      items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      return items;
+      STORE = map;
+      LIST = null;
+    }
+
+    function loadStoredItems() {
+      if (!STORE) buildStore();
+      if (!LIST) {
+        LIST = Array.from(STORE.values());
+        LIST.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      }
+      return LIST;
     }
 
     function findItemById(id) {
-      return loadStoredItems().find(x => x.id === id) || null;
+      if (!STORE) buildStore();
+      return STORE.get(id) || null;
     }
 
     function getDisplayItems() {
@@ -985,22 +1065,56 @@
     }
 
     function saveItem(item) {
+      if (!STORE) buildStore();
       localStorage.removeItem('del:' + item.id);
       localStorage.setItem(ITEM_PREFIX + item.id, JSON.stringify(item));
+      STORE.set(item.id, item);
+      LIST = null;
     }
 
     function removeItemById(id) {
+      if (!STORE) buildStore();
       localStorage.removeItem(ITEM_PREFIX + id);
       if (SEED_ITEMS.some(s => s.id === id)) {
         localStorage.setItem('del:' + id, '1');
       }
+      STORE.delete(id);
+      LIST = null;
     }
 
-    function showToast(msg) {
+    function safeUrl(u) {
+      return /^https?:\/\//i.test(u || '') ? u : '';
+    }
+
+    function normalizeUrl(u) {
+      try {
+        const x = new URL(u);
+        return x.hostname.toLowerCase().replace(/^www\./, '') + x.pathname.replace(/\/+$/, '');
+      } catch (e) {
+        return (u || '').trim();
+      }
+    }
+
+    function newId(idx) {
+      return 'i' + Date.now().toString(36) + (idx || 0).toString(36) + Math.random().toString(36).slice(2, 4);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, action) {
       const el = document.getElementById('toast');
       el.textContent = msg;
+      if (action) {
+        const b = document.createElement('button');
+        b.textContent = action.label;
+        b.addEventListener('click', () => {
+          el.classList.remove('show');
+          action.fn();
+        });
+        el.appendChild(b);
+      }
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2200);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), action ? 6000 : 2200);
     }
 
     function escapeHtml(str) {
@@ -1023,6 +1137,15 @@
       document.getElementById('confirmModal').classList.remove('open');
     }
 
+    // ---- filter state ----
+    let activeSrc = 'all';
+    let activeStatus = 'all';
+    let sortKey = 'new';
+    let selectMode = false;
+    const selected = new Set();
+    let lastSig = '';
+    const BRAND_PRESETS = ['다이소', '무인양품', '유니클로', '올리브영', '화장품', '선물'];
+
     function matchesQuick(item, quick) {
       if (quick === 'all') return true;
       if (quick === 'cleanup') return isNeedsCleanup(item);
@@ -1033,38 +1156,128 @@
       return hay.includes(quick.toLowerCase());
     }
 
+    function searchTerms(q) {
+      return (q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    }
+
     function matchesSearch(item, q) {
-      if (!q) return true;
-      const hay = `${item.title} ${item.note} ${(item.tags || []).join(' ')} ${CAT_LABELS[item.category] || ''}`.toLowerCase();
-      return hay.includes(q.toLowerCase());
+      const terms = searchTerms(q);
+      if (!terms.length) return true;
+      const hay = `${item.title} ${item.note} ${(item.tags || []).join(' ')} ${CAT_LABELS[item.category] || ''} ${SOURCE_LABELS[item.source] || ''} ${item.url || ''}`.toLowerCase();
+      return terms.every(t => hay.includes(t));
+    }
+
+    function hl(text) {
+      const terms = searchTerms(searchQuery);
+      if (!terms.length) return escapeHtml(text);
+      const re = new RegExp('(' + terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+      return String(text || '').split(re)
+        .map((part, i) => i % 2 ? '<mark class="mark">' + escapeHtml(part) + '</mark>' : escapeHtml(part))
+        .join('');
+    }
+
+    function dueRank(item) {
+      const d = diffDays(item.endDate);
+      if (d === null) return 100000;
+      return d < 0 ? 200000 - d : d;
+    }
+
+    function sortItems(arr) {
+      const a = arr.slice();
+      if (sortKey === 'old') a.sort((x, y) => (x.createdAt || '').localeCompare(y.createdAt || ''));
+      else if (sortKey === 'title') a.sort((x, y) => (x.title || '').localeCompare(y.title || '', 'ko'));
+      else if (sortKey === 'due') a.sort((x, y) => dueRank(x) - dueRank(y));
+      return a;
+    }
+
+    function buildQuickChips(items) {
+      const tagCnt = new Map();
+      const authorCnt = new Map();
+      items.forEach(it => {
+        (it.tags || []).forEach(t => tagCnt.set(t, (tagCnt.get(t) || 0) + 1));
+        const m = /^@([^\s·]+)\s*·/.exec(it.note || '');
+        if (m) authorCnt.set('@' + m[1], (authorCnt.get('@' + m[1]) || 0) + 1);
+      });
+      const chips = [...tagCnt.entries()].filter(([, c]) => c >= 2)
+        .sort((a, b) => b[1] - a[1]).slice(0, 8)
+        .map(([k, c]) => ({ key: k, label: '#' + k, count: c }));
+      BRAND_PRESETS.forEach(b => {
+        if (chips.length >= 8 || chips.some(c => c.key === b)) return;
+        const c = items.filter(it => matchesQuick(it, b)).length;
+        if (c > 0) chips.push({ key: b, label: '#' + b, count: c });
+      });
+      [...authorCnt.entries()].filter(([, c]) => c >= 3)
+        .sort((a, b) => b[1] - a[1]).slice(0, 4)
+        .forEach(([k, c]) => chips.push({ key: k, label: k, count: c }));
+      if (activeQuick !== 'all' && activeQuick !== 'cleanup' && !chips.some(c => c.key === activeQuick)) {
+        chips.push({ key: activeQuick, label: activeQuick, count: items.filter(it => matchesQuick(it, activeQuick)).length });
+      }
+      return chips;
+    }
+
+    function syncHash() {
+      const p = new URLSearchParams();
+      if (activeCat !== 'all') p.set('cat', activeCat);
+      if (activeQuick !== 'all') p.set('quick', activeQuick);
+      if (searchQuery) p.set('q', searchQuery);
+      if (activeSrc !== 'all') p.set('src', activeSrc);
+      if (activeStatus !== 'all') p.set('st', activeStatus);
+      if (sortKey !== 'new') p.set('sort', sortKey);
+      const h = p.toString();
+      history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : ''));
+    }
+
+    function applyHash() {
+      const p = new URLSearchParams(location.hash.slice(1));
+      activeCat = CAT_LABELS[p.get('cat')] ? p.get('cat') : 'all';
+      activeQuick = p.get('quick') || 'all';
+      searchQuery = p.get('q') || '';
+      activeSrc = ['threads', 'insta', 'etc'].includes(p.get('src')) ? p.get('src') : 'all';
+      activeStatus = ['todo', 'done'].includes(p.get('st')) ? p.get('st') : 'all';
+      sortKey = ['old', 'title', 'due'].includes(p.get('sort')) ? p.get('sort') : 'new';
+      document.getElementById('searchInput').value = searchQuery;
+      document.getElementById('searchClearBtn').classList.toggle('visible', searchQuery.length > 0);
+      document.getElementById('sortSel').value = sortKey;
+    }
+
+    function getFiltered(items) {
+      return sortItems(items.filter(item => {
+        if (activeCat !== 'all' && item.category !== activeCat) return false;
+        if (activeSrc !== 'all' && item.source !== activeSrc) return false;
+        if (activeStatus === 'todo' && item.done) return false;
+        if (activeStatus === 'done' && !item.done) return false;
+        if (!matchesQuick(item, activeQuick)) return false;
+        if (!matchesSearch(item, searchQuery)) return false;
+        return true;
+      }));
     }
 
     function render() {
       const { items, showingSamples } = getDisplayItems();
       const cleanupItems = items.filter(isNeedsCleanup);
 
-      // Alert banner
       const alertBanner = document.getElementById('alertBanner');
-      const cleanupCountEl = document.getElementById('cleanupCount');
       if (cleanupItems.length > 0) {
         alertBanner.classList.add('visible');
         document.getElementById('alertText').textContent = `⏰ 일정이 지났거나 삭제된 글 ${cleanupItems.length}건이 있어요.`;
-        cleanupCountEl.textContent = `(${cleanupItems.length})`;
       } else {
         alertBanner.classList.remove('visible');
-        cleanupCountEl.textContent = '';
       }
 
-      // Sample banner
-      const sampleBanner = document.getElementById('sampleBanner');
-      sampleBanner.classList.toggle('visible', showingSamples);
+      // quick chips (dynamic: top tags, brands, authors)
+      const row = document.getElementById('quickRow');
+      const sl = row.scrollLeft;
+      row.innerHTML =
+        `<button class="chip" data-quick="all">전체</button>` +
+        buildQuickChips(items).map(c =>
+          `<button class="chip" data-quick="${escapeHtml(c.key)}">${escapeHtml(c.label)} <span class="count-pill">${c.count}</span></button>`
+        ).join('') +
+        `<button class="chip warn" data-quick="cleanup" id="cleanupChip">⏰ 지난 일정·삭제 <span id="cleanupCount">${cleanupItems.length ? '(' + cleanupItems.length + ')' : ''}</span></button>`;
+      row.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('active', ch.dataset.quick === activeQuick));
+      row.scrollLeft = sl;
 
-      // Summary
-      document.getElementById('summaryText').textContent = showingSamples
-        ? `예시 ${items.length}건 보는 중`
-        : `총 ${items.length}건 저장됨`;
+      document.getElementById('sampleBanner').classList.toggle('visible', showingSamples);
 
-      // Category counts
       document.querySelectorAll('.cat-tab').forEach(tab => {
         const cat = tab.dataset.cat;
         const cnt = cat === 'all' ? items.length : items.filter(x => x.category === cat).length;
@@ -1072,18 +1285,22 @@
         tab.innerHTML = `${escapeHtml(base)} <span class="count-pill">${cnt}</span>`;
         tab.classList.toggle('active', activeCat === cat);
       });
+      document.querySelectorAll('#sourceSeg button').forEach(b => b.classList.toggle('active', b.dataset.src === activeSrc));
+      document.querySelectorAll('#statusSeg button').forEach(b => b.classList.toggle('active', b.dataset.status === activeStatus));
 
-      // Quick chips active
-      document.querySelectorAll('#quickRow .chip').forEach(ch => {
-        ch.classList.toggle('active', ch.dataset.quick === activeQuick);
-      });
+      const filtered = getFiltered(items);
+      const sig = [activeCat, activeQuick, searchQuery, activeSrc, activeStatus, sortKey].join('|');
+      if (sig !== lastSig) { displayLimit = 60; lastSig = sig; }
+      syncHash();
 
-      const filtered = items.filter(item => {
-        if (activeCat !== 'all' && item.category !== activeCat) return false;
-        if (!matchesQuick(item, activeQuick)) return false;
-        if (!matchesSearch(item, searchQuery)) return false;
-        return true;
-      });
+      const doneCnt = filtered.filter(x => x.done).length;
+      document.getElementById('summaryText').textContent = showingSamples
+        ? `예시 ${items.length}건 보는 중`
+        : `총 ${items.length}건 저장됨 · 완료 ${items.filter(x => x.done).length}건`;
+      document.getElementById('statsText').textContent = showingSamples ? '' :
+        `조건에 맞는 글 ${filtered.length}건 (미완료 ${filtered.length - doneCnt} · 완료 ${doneCnt})`;
+
+      document.getElementById('selCount').textContent = `${selected.size}개 선택`;
 
       const container = document.getElementById('cardsContainer');
       if (filtered.length === 0) {
@@ -1114,28 +1331,27 @@
 
         const sourceCls = item.source === 'threads' ? 'source-threads' : (item.source === 'insta' ? 'source-insta' : '');
         const tagsHtml = (item.tags || []).map(t =>
-          `<button class="tag-btn" onclick="filterByTag('${escapeHtml(t)}')">#${escapeHtml(t)}</button>`
+          `<button class="tag-btn" data-act="tag" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`
         ).join('');
 
-        const openLinkHtml = item.url
-          ? `<a class="btn-link icon-btn" href="${escapeHtml(item.url)}">원본 열기 ↗</a>`
+        const href = safeUrl(item.url);
+        const openLinkHtml = href
+          ? `<a class="btn-link icon-btn" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">원본 열기 ↗</a>`
           : '';
 
         const actionBtns = item.isSample
           ? `<button class="icon-btn" onclick="dismissSamples()">예시 닫기</button>`
           : `
-            <button class="icon-btn" onclick="openEditModal('${escapeHtml(item.id)}')">수정</button>
-            <button class="icon-btn btn-danger" onclick="deleteOne('${escapeHtml(item.id)}')">삭제</button>
+            <button class="icon-btn" data-act="edit">수정</button>
+            <button class="icon-btn btn-danger" data-act="del">삭제</button>
           `;
 
-        const checkBtn = item.isSample ? '' : `
-          <button class="check-btn ${item.done ? 'checked' : ''}" onclick="toggleDone('${escapeHtml(item.id)}')">
-            ${item.done ? '✓ 완료' : '완료'}
-          </button>
-        `;
+        const checkBtn = item.isSample ? '' : (selectMode
+          ? `<input type="checkbox" class="sel-box" ${selected.has(item.id) ? 'checked' : ''} tabindex="-1" />`
+          : `<button class="check-btn ${item.done ? 'checked' : ''}" data-act="done">${item.done ? '✓ 완료' : '완료'}</button>`);
 
         return `
-          <article class="card ${item.done ? 'done' : ''} ${isNeedsCleanup(item) ? 'expired' : ''}">
+          <article class="card ${item.done ? 'done' : ''} ${isNeedsCleanup(item) ? 'expired' : ''} ${selectMode ? 'selectable' : ''} ${selected.has(item.id) ? 'selected' : ''}" data-id="${escapeHtml(item.id)}">
             <div class="card-top">
               <div class="badges">
                 <span class="badge ${sourceCls}">${SOURCE_LABELS[item.source] || '기타'}</span>
@@ -1145,13 +1361,13 @@
               </div>
               ${checkBtn}
             </div>
-            <h3 class="card-title">${escapeHtml(item.title)}</h3>
-            ${item.note ? `<p class="card-note">${escapeHtml(item.note)}</p>` : ''}
+            <h3 class="card-title">${hl(item.title)}</h3>
+            ${item.note ? `<p class="card-note">${hl(item.note)}</p>` : ''}
             ${tagsHtml ? `<div class="tags-row">${tagsHtml}</div>` : ''}
             ${item.url ? `<div style="font-size:11.5px; color:var(--text-muted); word-break:break-all; user-select:text; -webkit-user-select:text;">${escapeHtml(item.url)}</div>` : ''}
             <div class="card-footer">
               <div class="footer-left">${openLinkHtml}</div>
-              <div class="footer-right">${actionBtns}</div>
+              <div class="footer-right">${selectMode ? '' : actionBtns}</div>
             </div>
           </article>
         `;
@@ -1195,7 +1411,17 @@
       openConfirm('이 글을 삭제할까요?', `"${item.title}" 항목을 저장함에서 지웁니다.`, () => {
         removeItemById(id);
         render();
-        showToast('삭제했어요.');
+        showToast('삭제했어요.', { label: '되돌리기', fn: () => { saveItem(item); render(); } });
+      });
+    }
+
+    function deleteMany(targets, label) {
+      targets.forEach(t => removeItemById(t.id));
+      selected.clear();
+      render();
+      showToast(`${targets.length}건을 ${label}했어요.`, {
+        label: '되돌리기',
+        fn: () => { targets.forEach(t => saveItem(t)); render(); }
       });
     }
 
@@ -1299,7 +1525,7 @@
           targets.forEach(t => removeItemById(t.id));
           if (activeQuick === 'cleanup') activeQuick = 'all';
           render();
-          showToast(`${targets.length}건을 정리했어요.`);
+          showToast(`${targets.length}건을 정리했어요.`, { label: '되돌리기', fn: () => { targets.forEach(t => saveItem(t)); render(); } });
         }
       );
     });
@@ -1377,7 +1603,7 @@
         .map(s => s.trim().replace(/^#/, ''))
         .filter(Boolean);
 
-      const existing = editId ? JSON.parse(localStorage.getItem(ITEM_PREFIX + editId) || '{}') : {};
+      const existing = editId ? (findItemById(editId) || {}) : {};
       const item = {
         id: editId || ('i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
         title,
@@ -1399,41 +1625,54 @@
       showToast(editId ? '수정했어요.' : '저장함에 담았어요!');
     });
 
-    document.getElementById('checkLinksBtn').addEventListener('click', async () => {
-      const items = loadStoredItems().filter(x => x.url);
+    let checkRunning = false;
+    let checkAbort = false;
+    async function runCheckLinks() {
+      if (checkRunning) { checkAbort = true; showToast('확인을 멈추는 중이에요...'); return; }
+      const items = loadStoredItems().filter(x => safeUrl(x.url));
       if (items.length === 0) {
         showToast('확인할 원본 링크가 아직 없어요.');
         return;
       }
       const btn = document.getElementById('checkLinksBtn');
-      btn.disabled = true;
-      btn.textContent = '확인 중...';
+      checkRunning = true; checkAbort = false;
+      let done = 0, deletedCount = 0;
       try {
-        const res = await fetch('api/check-links', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: items.map(x => ({ id: x.id, url: x.url })) })
-        });
-        const data = await res.json();
-        let deletedCount = 0;
-        if (data.ok && data.results) {
-          items.forEach(item => {
-            const st = data.results[item.id];
-            if (st && st !== item.linkStatus) {
-              item.linkStatus = st;
-              saveItem(item);
-            }
-            if (st === 'deleted') deletedCount++;
+        for (let i = 0; i < items.length && !checkAbort; i += 15) {
+          const chunk = items.slice(i, i + 15);
+          btn.textContent = `🔍 확인 중 ${done}/${items.length} (다시 누르면 중단)`;
+          const res = await fetch('api/check-links', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: chunk.map(x => ({ id: x.id, url: x.url })) })
           });
+          if (!res.ok) throw new Error('no backend');
+          const data = await res.json();
+          if (data.ok && data.results) {
+            chunk.forEach(item => {
+              const st = data.results[item.id];
+              if (st && st !== item.linkStatus) {
+                item.linkStatus = st;
+                saveItem(item);
+              }
+              if (st === 'deleted') deletedCount++;
+            });
+          }
+          done += chunk.length;
+          render();
         }
-        render();
-        showToast(deletedCount > 0 ? `삭제된 링크 ${deletedCount}건을 찾았어요.` : '모두 정상 또는 확인 대기 상태예요.');
+        showToast(deletedCount > 0 ? `삭제된 링크 ${deletedCount}건을 찾았어요. (${done}건 확인)` : `${done}건 확인 — 모두 정상 또는 확인 대기 상태예요.`);
       } catch (err) {
-        showToast('링크 확인에 실패했어요.');
+        showToast('링크 확인에 실패했어요. app.py 백엔드가 실행 중인지 확인해 주세요.');
       } finally {
-        btn.disabled = false;
-        btn.textContent = '🔍 원본 확인';
+        checkRunning = false;
+        btn.textContent = '🔍 원본 링크 확인';
       }
+    }
+
+    document.getElementById('checkLinksBtn').addEventListener('click', () => {
+      closeMenu();
+      runCheckLinks();
     });
 
     // Bulk import helpers
@@ -1514,7 +1753,9 @@
           url: c.url,
           category: guessCategoryFromText(joined, defaultCat),
           source: guessSourceFromUrl(c.url),
-          tags: extractTagsFromText(joined),
+          tags: Array.from(new Set(extractTagsFromText(joined).concat(
+            c.groupHint && c.groupHint.length <= 20 && !/^(저장됨|저장된 게시물|Saved|saved_saved_media|컬렉션)$/i.test(c.groupHint) ? [c.groupHint] : []
+          ))),
           createdAt: dateStr,
         });
       });
@@ -1583,8 +1824,7 @@
 
       let parsed = [];
       try {
-        if (fileInput.files && fileInput.files[0]) {
-          const file = fileInput.files[0];
+        for (const file of Array.from(fileInput.files || [])) {
           const content = await file.text();
           if (file.name.toLowerCase().endsWith('.json')) {
             parsed = parsed.concat(parseInstagramJson(content, defaultCat));
@@ -1605,18 +1845,19 @@
         return;
       }
 
-      const existingUrls = new Set(loadStoredItems().map(x => x.url).filter(Boolean));
+      const existingUrls = new Set(loadStoredItems().map(x => normalizeUrl(x.url)).filter(Boolean));
       let added = 0;
       let skipped = 0;
 
       parsed.forEach((p, idx) => {
-        if (p.url && existingUrls.has(p.url)) {
+        const key = p.url ? normalizeUrl(p.url) : '';
+        if (key && existingUrls.has(key)) {
           skipped++;
           return;
         }
-        if (p.url) existingUrls.add(p.url);
-        const item = {
-          id: 'i' + Date.now().toString(36) + idx.toString(36) + Math.random().toString(36).slice(2, 4),
+        if (key) existingUrls.add(key);
+        saveItem({
+          id: newId(idx),
           title: p.title,
           note: p.note || '',
           category: p.category || defaultCat,
@@ -1627,8 +1868,7 @@
           done: false,
           linkStatus: 'alive',
           createdAt: p.createdAt || todayISO(),
-        };
-        saveItem(item);
+        });
         added++;
       });
 
@@ -1638,8 +1878,233 @@
       showToast(skipped > 0 ? `${added}건 추가 (중복 ${skipped}건 제외)` : `${added}건을 한 번에 넣었어요!`);
     });
 
+    // ---- filters / sort ----
+    document.getElementById('sourceSeg').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      activeSrc = b.dataset.src; render();
+    });
+    document.getElementById('statusSeg').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      activeStatus = b.dataset.status; render();
+    });
+    document.getElementById('sortSel').addEventListener('change', e => {
+      sortKey = e.target.value; render();
+    });
+
+    // ---- card actions (event delegation; no inline handlers with user data) ----
+    document.getElementById('cardsContainer').addEventListener('click', e => {
+      const card = e.target.closest('.card');
+      if (!card || !card.dataset.id) return;
+      const id = card.dataset.id;
+      const btn = e.target.closest('[data-act]');
+      if (btn) {
+        const act = btn.dataset.act;
+        if (act === 'tag') filterByTag(btn.dataset.tag);
+        else if (act === 'edit') openEditModal(id);
+        else if (act === 'del') deleteOne(id);
+        else if (act === 'done') toggleDone(id);
+        return;
+      }
+      if (selectMode && !e.target.closest('a')) {
+        if (selected.has(id)) selected.delete(id); else selected.add(id);
+        render();
+      }
+    });
+
+    // ---- select mode / bulk actions ----
+    function setSelectMode(on) {
+      selectMode = on;
+      selected.clear();
+      document.body.classList.toggle('select-mode', on);
+      document.getElementById('bulkBar').classList.toggle('visible', on);
+      render();
+    }
+    function selectedItems() {
+      return Array.from(selected).map(findItemById).filter(Boolean);
+    }
+    function needSelection() {
+      if (selected.size === 0) { showToast('먼저 글을 선택해 주세요.'); return false; }
+      return true;
+    }
+    document.getElementById('selExitBtn').addEventListener('click', () => setSelectMode(false));
+    document.getElementById('selAllBtn').addEventListener('click', () => {
+      const all = getFiltered(getDisplayItems().items);
+      if (all.length && all.every(x => selected.has(x.id))) selected.clear();
+      else all.forEach(x => selected.add(x.id));
+      render();
+    });
+    const bulkCatSel = document.getElementById('bulkCatSel');
+    Object.keys(CAT_LABELS).forEach(k => bulkCatSel.add(new Option(CAT_LABELS[k], k)));
+    bulkCatSel.addEventListener('change', () => {
+      const cat = bulkCatSel.value;
+      bulkCatSel.value = '';
+      if (!cat || !needSelection()) return;
+      const targets = selectedItems();
+      const before = targets.map(t => t.category);
+      targets.forEach(t => { t.category = cat; saveItem(t); });
+      render();
+      showToast(`${targets.length}건의 분류를 바꿨어요.`, {
+        label: '되돌리기',
+        fn: () => { targets.forEach((t, i) => { t.category = before[i]; saveItem(t); }); render(); }
+      });
+    });
+    document.getElementById('bulkTagBtn').addEventListener('click', () => {
+      if (!needSelection()) return;
+      const raw = prompt('추가할 태그 (쉼표로 여러 개)');
+      if (!raw) return;
+      const add = raw.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean);
+      const targets = selectedItems();
+      const before = targets.map(t => (t.tags || []).slice());
+      targets.forEach(t => { t.tags = Array.from(new Set((t.tags || []).concat(add))); saveItem(t); });
+      render();
+      showToast(`${targets.length}건에 태그를 추가했어요.`, {
+        label: '되돌리기',
+        fn: () => { targets.forEach((t, i) => { t.tags = before[i]; saveItem(t); }); render(); }
+      });
+    });
+    document.getElementById('bulkDoneBtn').addEventListener('click', () => {
+      if (!needSelection()) return;
+      const targets = selectedItems();
+      const before = targets.map(t => Boolean(t.done));
+      const setTo = !targets.every(t => t.done);
+      targets.forEach(t => { t.done = setTo; saveItem(t); });
+      render();
+      showToast(`${targets.length}건을 ${setTo ? '완료' : '미완료'} 처리했어요.`, {
+        label: '되돌리기',
+        fn: () => { targets.forEach((t, i) => { t.done = before[i]; saveItem(t); }); render(); }
+      });
+    });
+    document.getElementById('bulkDelBtn').addEventListener('click', () => {
+      if (!needSelection()) return;
+      const targets = selectedItems();
+      openConfirm(`${targets.length}건을 삭제할까요?`, '삭제 직후에는 되돌리기를 누를 수 있어요.', () => deleteMany(targets, '삭제'));
+    });
+
+    // ---- header menu ----
+    const menuList = document.getElementById('menuList');
+    function closeMenu() { menuList.classList.remove('open'); }
+    document.getElementById('menuBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      menuList.classList.toggle('open');
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenu(); });
+
+    function download(name, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function csvCell(v) {
+      let s = Array.isArray(v) ? v.join(' ') : String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(s) && !/^@[^\s=+]+\s*·/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    function exportJson() {
+      const items = loadStoredItems();
+      download(`saved-vault-${todayISO()}.json`,
+        JSON.stringify({ app: 'saved-vault', version: 1, exportedAt: new Date().toISOString(), items }, null, 2),
+        'application/json');
+      showToast(`${items.length}건을 백업 파일로 내려받았어요.`);
+    }
+
+    function exportCsv() {
+      const cols = ['id', 'title', 'note', 'category', 'source', 'tags', 'url', 'endDate', 'done', 'createdAt'];
+      const rows = [cols.join(',')].concat(loadStoredItems().map(it => cols.map(c => csvCell(it[c])).join(',')));
+      download(`saved-vault-${todayISO()}.csv`, '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+      showToast('CSV로 내보냈어요.');
+    }
+
+    document.getElementById('backupFile').addEventListener('change', async e => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const list = Array.isArray(data) ? data : data.items;
+        if (!Array.isArray(list)) throw new Error('bad');
+        let n = 0;
+        list.forEach((it, idx) => {
+          if (!it || typeof it !== 'object' || !it.title) return;
+          saveItem({
+            id: String(it.id || newId(idx)),
+            title: String(it.title),
+            note: String(it.note || ''),
+            category: CAT_LABELS[it.category] ? it.category : 'etc',
+            source: SOURCE_LABELS[it.source] ? it.source : 'etc',
+            tags: Array.isArray(it.tags) ? it.tags.map(String) : [],
+            url: String(it.url || ''),
+            endDate: String(it.endDate || ''),
+            done: Boolean(it.done),
+            linkStatus: it.linkStatus === 'deleted' ? 'deleted' : 'alive',
+            createdAt: String(it.createdAt || todayISO()),
+          });
+          n++;
+        });
+        localStorage.setItem(DISMISS_KEY, '1');
+        render();
+        showToast(`${n}건을 복원했어요.`);
+      } catch (err) {
+        showToast('백업 파일을 읽지 못했어요. 이 앱에서 내려받은 JSON인지 확인해 주세요.');
+      }
+    });
+
+    function autoRecategorize() {
+      const targets = loadStoredItems().filter(x => x.category === 'etc')
+        .map(x => ({ item: x, cat: guessCategoryFromText(`${x.title} ${x.note} ${(x.tags || []).join(' ')}`, 'etc') }))
+        .filter(x => x.cat !== 'etc');
+      if (targets.length === 0) { showToast('자동으로 옮길 수 있는 \'기타\' 글이 없어요.'); return; }
+      openConfirm(`'기타' ${targets.length}건을 자동 분류할까요?`, '제목·메모의 키워드로 분류를 추정해요. 끝나면 되돌리기를 누를 수 있어요.', () => {
+        targets.forEach(t => { t.item.category = t.cat; saveItem(t.item); });
+        render();
+        showToast(`${targets.length}건을 재분류했어요.`, {
+          label: '되돌리기',
+          fn: () => { targets.forEach(t => { t.item.category = 'etc'; saveItem(t.item); }); render(); }
+        });
+      });
+    }
+
+    function dedupeLinks() {
+      const groups = new Map();
+      loadStoredItems().forEach(x => {
+        if (!x.url) return;
+        const k = normalizeUrl(x.url);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(x);
+      });
+      const remove = [];
+      groups.forEach(arr => {
+        if (arr.length < 2) return;
+        arr.sort((a, b) => (Number(b.done) - Number(a.done)) || ((b.endDate ? 1 : 0) - (a.endDate ? 1 : 0)) || (a.createdAt || '').localeCompare(b.createdAt || ''));
+        remove.push(...arr.slice(1));
+      });
+      if (remove.length === 0) { showToast('중복된 링크가 없어요.'); return; }
+      openConfirm(`중복 링크 ${remove.length}건을 정리할까요?`, '같은 링크 중 완료·마감일이 있는 글(없으면 가장 오래된 글)만 남겨요.', () => deleteMany(remove, '정리'));
+    }
+
+    menuList.addEventListener('click', e => {
+      const b = e.target.closest('button[data-act]');
+      if (!b || b.id === 'checkLinksBtn') return;
+      closeMenu();
+      const act = b.dataset.act;
+      if (act === 'select') setSelectMode(!selectMode);
+      else if (act === 'autocat') autoRecategorize();
+      else if (act === 'dedupe') dedupeLinks();
+      else if (act === 'export-json') exportJson();
+      else if (act === 'export-csv') exportCsv();
+      else if (act === 'import-backup') document.getElementById('backupFile').click();
+    });
+
+    window.addEventListener('hashchange', () => { applyHash(); render(); });
+    applyHash();
     render();
-  </script>
+    </script>
 <div id="staticUrlRegistry" style="display:none" aria-hidden="true">
 <a href="https://www.instagram.com/p/Df84FINgjIy/"></a>
 <a href="https://www.instagram.com/reel/DeOwLreyeUE/"></a>
